@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <!--begin::Head-->
   <head>
@@ -315,24 +315,30 @@
                 </a>
                 <ul class="nav nav-treeview">
                   <li class="nav-item">
-                    <a href="./index.html" class="nav-link active">
+                    <a href="#" class="nav-link active" onclick="return false;">
                       <i class="nav-icon bi bi-circle"></i>
                       <p>Dashboard v1</p>
                     </a>
                   </li>
                   <li class="nav-item">
-                    <a href="./index2.html" class="nav-link">
+                    <a href="#" class="nav-link" onclick="return false;">
                       <i class="nav-icon bi bi-circle"></i>
                       <p>Dashboard v2</p>
                     </a>
                   </li>
                   <li class="nav-item">
-                    <a href="./index3.html" class="nav-link">
+                    <a href="#" class="nav-link" onclick="return false;">
                       <i class="nav-icon bi bi-circle"></i>
                       <p>Dashboard v3</p>
                     </a>
                   </li>
                 </ul>
+              </li>
+              <li class="nav-item">
+                <a href="#" class="nav-link" onclick="openStudentPanel(); return false;">
+                  <i class="nav-icon bi bi-people-fill"></i>
+                  <p>QL sinh vien</p>
+                </a>
               </li>
               <li class="nav-item">
                 <a href="./generate/theme.html" class="nav-link">
@@ -1200,6 +1206,21 @@
       <!--end::Footer-->
     </div>
     <!--end::App Wrapper-->
+    <div
+      id="studentManagementPanel"
+      style="display:none; position:fixed; top:10px; right:10px; bottom:10px; left:260px; background:#f4f6f9; border:1px solid #dee2e6; border-radius:8px; box-shadow:0 0.5rem 1rem rgba(0,0,0,.15); overflow:hidden; z-index:2100;"
+    >
+      <div style="height:48px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; border-bottom:1px solid #dee2e6; background:#fff;">
+        <strong>Quan ly sinh vien</strong>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="closeStudentPanel()">Dong</button>
+      </div>
+      <iframe
+        id="studentManagementFrame"
+        src="./student-management.html?v=20260505-1"
+        title="Student Management"
+        style="border:0; width:100%; height:calc(100% - 48px); display:block;"
+      ></iframe>
+    </div>
     <!--begin::Script-->
     <!--begin::Third Party Plugin(OverlayScrollbars)-->
     <script
@@ -1427,7 +1448,51 @@
       const sparkline3 = new ApexCharts(document.querySelector('#sparkline-3'), option_sparkline3);
       sparkline3.render();
     </script>
+    <script>
+      function syncStudentPanelLayout() {
+        const panel = document.getElementById('studentManagementPanel');
+        const sidebar = document.querySelector('.app-sidebar');
+        if (!panel || !sidebar) {
+          return;
+        }
+        const sidebarRect = sidebar.getBoundingClientRect();
+        const left = Math.max(10, Math.round(sidebarRect.right) + 10);
+        panel.style.left = `${left}px`;
+      }
+
+      function openStudentPanel() {
+        const panel = document.getElementById('studentManagementPanel');
+        const frame = document.getElementById('studentManagementFrame');
+        if (panel) {
+          syncStudentPanelLayout();
+          if (frame) {
+            frame.src = `./student-management.html?v=20260505-1&t=${Date.now()}`;
+          }
+          panel.style.display = 'block';
+        }
+      }
+
+      function closeStudentPanel() {
+        const panel = document.getElementById('studentManagementPanel');
+        if (panel) {
+          panel.style.display = 'none';
+        }
+      }
+
+      document.addEventListener('click', function (event) {
+        const link = event.target.closest('a.nav-link');
+        if (!link) return;
+
+        if (link.getAttribute('onclick') && link.getAttribute('onclick').includes('openStudentPanel')) {
+          return;
+        }
+        closeStudentPanel();
+      });
+
+      window.addEventListener('resize', syncStudentPanelLayout);
+    </script>
     <!--end::Script-->
   </body>
   <!--end::Body-->
 </html>
+

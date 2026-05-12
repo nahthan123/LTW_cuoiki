@@ -7,5 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.example.demo.model.Student;
 
 public interface StudentRepository extends JpaRepository<Student, UUID> {
-    List<Student> findByNameContainingIgnoreCase(String name);
+    List<Student> findByFullNameContainingIgnoreCase(String fullName);
+    List<Student> findByStudentCodeContainingIgnoreCase(String studentCode);
 }

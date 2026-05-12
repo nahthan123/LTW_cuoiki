@@ -40,6 +40,10 @@
 @SET __MVNW_ARG0_NAME__=
 @SET MVNW_USERNAME=
 @SET MVNW_PASSWORD=
+@IF NOT EXIST "%JAVA_HOME%\bin\javac.exe" (
+  @IF EXIST "C:\Program Files\Eclipse Adoptium\jdk-21.0.9_windows-x64_bin\jdk-21.0.9\bin\javac.exe" SET "JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21.0.9_windows-x64_bin\jdk-21.0.9"
+)
+@IF EXIST "%JAVA_HOME%\bin\java.exe" SET "Path=%JAVA_HOME%\bin;%Path%"
 @IF NOT "%__MVNW_CMD__%"=="" ("%__MVNW_CMD__%" %*)
 @echo Cannot start maven from wrapper >&2 && exit /b 1
 @GOTO :EOF

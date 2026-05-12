@@ -1,0 +1,602 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Management</title>
+  <link rel="stylesheet" href="./css/adminlte.min.css" />
+  <style>
+    html, body { height: 100%; }
+    body { margin: 0; background: #f6f7fb; font-size: 12px; }
+    .page-wrap { padding: 8px 10px; }
+    .section-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+    .section-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 10px 4px; }
+    .section-title { margin: 0; font-size: 13px; font-weight: 600; }
+    .section-sub { margin: 2px 0 0; font-size: 11px; color: #6b7280; }
+    .head-actions { display: flex; gap: 6px; }
+    .head-actions .btn { font-size: 11px; padding: 3px 8px; }
+    .filter-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; padding: 4px 10px 8px; }
+    .filter-box { border: 1px solid #e7eaf1; border-radius: 6px; padding: 6px; }
+    .filter-box.quick { background: #eef4ff; }
+    .filter-box.status { background: #eefbf8; }
+    .filter-label { font-size: 11px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .form-control, .form-select { height: 26px; font-size: 11px; padding: 3px 8px; }
+    .table-wrap { padding: 0 10px 8px; }
+    .table { margin-bottom: 0; font-size: 11px; }
+    .table > :not(caption) > * > * { padding: 6px 8px; white-space: nowrap; }
+    .table thead th { background: #f8fafc; font-weight: 600; }
+    .empty { color: #94a3b8; text-align: center; }
+    .modal-shell[hidden] { display: none !important; }
+    .modal-shell { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; }
+    .modal-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.45); }
+    .modal-card { position: relative; width: min(920px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; background: #fff; border-radius: 10px; border: 1px solid #dbe3f1; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18); padding: 14px; }
+    .modal-title { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: #0f172a; }
+    .modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .field-box.full { grid-column: 1 / -1; }
+    .field-label { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 600; color: #334155; }
+    .modal-card textarea.form-control { min-height: 76px; resize: vertical; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; min-height: 26px; padding-top: 19px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    @media (max-width: 900px) {
+      .filter-grid { grid-template-columns: 1fr; }
+      .modal-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+  <section class="section-card">
+    <div class="section-head">
+      <div>
+        <h3 class="section-title">Students</h3>
+        <p class="section-sub">students</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-outline-secondary" onclick="loadStudents()">Filter</button>
+        <button class="btn btn-primary" onclick="addStudentPrompt()">+ Add full student</button>
+      </div>
+    </div>
+    <div class="filter-grid">
+      <div class="filter-box quick">
+        <div class="filter-label">Quick search</div>
+        <input id="studentSearch" class="form-control" placeholder="Search by code, name..." />
+      </div>
+      <div class="filter-box status">
+        <div class="filter-label">Active</div>
+        <select id="studentActive" class="form-select">
+          <option value="all">All</option>
+          <option value="1">Active</option>
+          <option value="0">Inactive</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap table-responsive">
+      <table class="table table-bordered table-sm">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Student code</th>
+            <th>Full name</th>
+            <th>DOB</th>
+            <th>Gender</th>
+            <th>ID no.</th>
+            <th>Admission</th>
+            <th>Class</th>
+            <th>Status</th>
+            <th>Active</th>
+            <th>Created</th>
+            <th>Updated</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="studentsTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section-card">
+    <div class="section-head">
+      <div>
+        <h3 class="section-title">Student status history</h3>
+        <p class="section-sub">student_status</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-outline-secondary" onclick="loadStatus()">Filter</button>
+        <button class="btn btn-primary" onclick="addStatusPrompt()">+ Add status</button>
+      </div>
+    </div>
+    <div class="filter-grid">
+      <div class="filter-box quick">
+        <div class="filter-label">Quick search</div>
+        <input id="statusSearch" class="form-control" placeholder="Search by status code, student id..." />
+      </div>
+      <div class="filter-box status">
+        <div class="filter-label">Date range</div>
+        <input id="statusDate" type="date" class="form-control" />
+      </div>
+    </div>
+    <div class="table-wrap table-responsive">
+      <table class="table table-bordered table-sm">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Student</th>
+            <th>Status code</th>
+            <th>Status name</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>Reason</th>
+            <th>Description</th>
+            <th>Active</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="statusTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section-card">
+    <div class="section-head">
+      <div>
+        <h3 class="section-title">Student classes</h3>
+        <p class="section-sub">student_classes</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-outline-secondary" onclick="loadClasses()">Filter</button>
+        <button class="btn btn-primary" onclick="addClassPrompt()">+ Add class</button>
+      </div>
+    </div>
+    <div class="filter-grid">
+      <div class="filter-box quick">
+        <div class="filter-label">Quick search</div>
+        <input id="classSearch" class="form-control" placeholder="Search by class code, class name..." />
+      </div>
+      <div class="filter-box status">
+        <div class="filter-label">Course year</div>
+        <input id="classYear" class="form-control" placeholder="e.g. 2020" />
+      </div>
+    </div>
+    <div class="table-wrap table-responsive">
+      <table class="table table-bordered table-sm">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Class code</th>
+            <th>Class name</th>
+            <th>Course year</th>
+            <th>Major ID</th>
+            <th>Department ID</th>
+            <th>Advisor ID</th>
+            <th>Active</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="classesTable"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<div id="entityModal" class="modal-shell" hidden>
+  <div class="modal-backdrop" onclick="closeEntityModal()"></div>
+  <div class="modal-card">
+    <h4 id="entityModalTitle" class="modal-title"></h4>
+    <form id="entityModalForm">
+      <div id="entityModalBody" class="modal-grid"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline-secondary" onclick="closeEntityModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const API_STUDENTS = '/api/students';
+  const API_STATUS = '/api/student-status';
+  const API_CLASSES = '/api/student-classes';
+  let modalSubmitHandler = null;
+
+  function todayIso() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function asUuid(value) {
+    const v = (value || '').trim();
+    return v || null;
+  }
+
+  function asNumber(value) {
+    const v = (value || '').trim();
+    return v ? Number(v) : null;
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  async function fetchJson(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) {
+      const message = await response.text();
+      throw new Error(message || `Request failed: ${response.status}`);
+    }
+    if (response.status === 204) {
+      return null;
+    }
+    return response.json();
+  }
+
+  async function reloadAll() {
+    await Promise.all([loadStudents(), loadStatus(), loadClasses()]);
+  }
+
+  async function findStudentByCode(studentCode) {
+    const keyword = (studentCode || '').trim();
+    if (!keyword) return null;
+    const students = await fetchJson(`${API_STUDENTS}/search?keyword=${encodeURIComponent(keyword)}`);
+    return students.find(item => (item.studentCode || '').toLowerCase() === keyword.toLowerCase()) || null;
+  }
+
+  async function findClassByCode(classCode) {
+    const keyword = (classCode || '').trim();
+    if (!keyword) return null;
+    const classes = await fetchJson(`${API_CLASSES}/search?keyword=${encodeURIComponent(keyword)}`);
+    return classes.find(item => (item.classCode || '').toLowerCase() === keyword.toLowerCase()) || null;
+  }
+
+  function renderField(field) {
+    if (field.type === 'checkbox') {
+      return `
+        <div class="field-box ${field.full ? 'full' : ''}">
+          <label class="checkbox-row">
+            <input type="checkbox" name="${field.name}" ${field.checked ? 'checked' : ''} />
+            <span>${escapeHtml(field.label)}</span>
+          </label>
+        </div>
+      `;
+    }
+
+    const isTextarea = field.type === 'textarea';
+    const placeholderAttr = field.placeholder ? `placeholder="${escapeHtml(field.placeholder)}"` : '';
+    const requiredAttr = field.required ? 'required' : '';
+    const controlHtml = isTextarea
+      ? `<textarea id="field-${field.name}" name="${field.name}" class="form-control" ${placeholderAttr} ${requiredAttr}>${escapeHtml(field.value || '')}</textarea>`
+      : `<input id="field-${field.name}" name="${field.name}" class="form-control" type="${field.type || 'text'}" ${placeholderAttr} ${requiredAttr} value="${escapeHtml(field.value || '')}" />`;
+
+    return `
+      <div class="field-box ${field.full ? 'full' : ''}">
+        <label class="field-label" for="field-${field.name}">${escapeHtml(field.label)}</label>
+        ${controlHtml}
+      </div>
+    `;
+  }
+
+  function getFieldValue(form, field) {
+    const element = form.elements[field.name];
+    if (!element) return null;
+    if (field.type === 'checkbox') {
+      return element.checked;
+    }
+    const value = (element.value || '').trim();
+    if (!value) return null;
+    if (field.type === 'number') {
+      return Number(value);
+    }
+    return value;
+  }
+
+  function openEntityModal(title, fields, onSubmit) {
+    const modal = document.getElementById('entityModal');
+    const titleNode = document.getElementById('entityModalTitle');
+    const bodyNode = document.getElementById('entityModalBody');
+    titleNode.textContent = title;
+    bodyNode.innerHTML = fields.map(renderField).join('');
+    modalSubmitHandler = async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      const values = {};
+      fields.forEach(field => {
+        values[field.name] = getFieldValue(form, field);
+      });
+      try {
+        await onSubmit(values);
+        closeEntityModal();
+      } catch (error) {
+        alert(error.message);
+      }
+    };
+    modal.hidden = false;
+  }
+
+  function closeEntityModal() {
+    document.getElementById('entityModal').hidden = true;
+    document.getElementById('entityModalBody').innerHTML = '';
+    modalSubmitHandler = null;
+  }
+
+  function renderRows(targetId, rows, emptyColspan) {
+    const target = document.getElementById(targetId);
+    if (!rows.length) {
+      target.innerHTML = `<tr><td class="empty" colspan="${emptyColspan}">No data</td></tr>`;
+      return;
+    }
+    target.innerHTML = rows.join('');
+  }
+
+  async function loadStudents() {
+    const q = document.getElementById('studentSearch').value.trim();
+    const active = document.getElementById('studentActive').value;
+    const endpoint = q ? `${API_STUDENTS}/search?keyword=${encodeURIComponent(q)}` : API_STUDENTS;
+    const [data, statuses, classes] = await Promise.all([
+      fetchJson(endpoint),
+      fetchJson(API_STATUS),
+      fetchJson(API_CLASSES)
+    ]);
+    const filtered = active === 'all' ? data : data.filter(s => (s.isActive ? '1' : '0') === active);
+    const latestStatusByStudent = new Map();
+    const classById = new Map(classes.map(item => [item.id, item]));
+
+    statuses.forEach(item => {
+      const current = latestStatusByStudent.get(item.studentId);
+      const currentKey = current ? `${current.startDate || ''}|${current.createdAt || ''}` : '';
+      const nextKey = `${item.startDate || ''}|${item.createdAt || ''}`;
+      if (!current || nextKey > currentKey) {
+        latestStatusByStudent.set(item.studentId, item);
+      }
+    });
+
+    renderRows('studentsTable', filtered.map(item => `
+      <tr>
+        <td>${item.id || ''}</td>
+        <td>${item.studentCode || ''}</td>
+        <td>${item.fullName || ''}</td>
+        <td>${item.dateOfBirth || ''}</td>
+        <td>${item.gender || ''}</td>
+        <td>${item.personalIdentificationNumber || ''}</td>
+        <td>${item.admissionYear || ''}</td>
+        <td>${classById.get(item.classId)?.className || classById.get(item.classId)?.classCode || item.classId || ''}</td>
+        <td>${latestStatusByStudent.get(item.id)?.statusName || latestStatusByStudent.get(item.id)?.statusCode || ''}</td>
+        <td>${item.isActive ? 'Active' : 'Inactive'}</td>
+        <td>${item.createdAt || ''}</td>
+        <td>${item.updatedAt || ''}</td>
+        <td><button class="btn btn-sm btn-outline-danger" onclick="deleteRecord('${API_STUDENTS}','${item.id}',loadStudents)">Delete</button></td>
+      </tr>
+    `), 13);
+  }
+
+  async function loadStatus() {
+    const q = document.getElementById('statusSearch').value.trim().toLowerCase();
+    const filterDate = document.getElementById('statusDate').value;
+    const [data, students] = await Promise.all([fetchJson(API_STATUS), fetchJson(API_STUDENTS)]);
+    const studentById = new Map(students.map(item => [item.id, item]));
+    const filtered = data.filter(x => {
+      const student = studentById.get(x.studentId);
+      const matchesKeyword = !q
+        || (x.statusCode || '').toLowerCase().includes(q)
+        || (x.statusName || '').toLowerCase().includes(q)
+        || (x.studentId || '').toLowerCase().includes(q)
+        || (student?.studentCode || '').toLowerCase().includes(q)
+        || (student?.fullName || '').toLowerCase().includes(q);
+      const matchesDate = !filterDate || x.startDate === filterDate || x.endDate === filterDate;
+      return matchesKeyword && matchesDate;
+    });
+
+    renderRows('statusTable', filtered.map(item => `
+      <tr>
+        <td>${item.id || ''}</td>
+        <td>${studentById.get(item.studentId)?.studentCode || ''} ${studentById.get(item.studentId)?.fullName ? `- ${studentById.get(item.studentId).fullName}` : item.studentId || ''}</td>
+        <td>${item.statusCode || ''}</td>
+        <td>${item.statusName || ''}</td>
+        <td>${item.startDate || ''}</td>
+        <td>${item.endDate || ''}</td>
+        <td>${item.reason || ''}</td>
+        <td>${item.description || ''}</td>
+        <td>${item.isActive ? 'Active' : 'Inactive'}</td>
+        <td><button class="btn btn-sm btn-outline-danger" onclick="deleteRecord('${API_STATUS}','${item.id}',loadStatus)">Delete</button></td>
+      </tr>
+    `), 10);
+  }
+
+  async function loadClasses() {
+    const q = document.getElementById('classSearch').value.trim().toLowerCase();
+    const y = document.getElementById('classYear').value.trim();
+    const endpoint = q ? `${API_CLASSES}/search?keyword=${encodeURIComponent(q)}` : API_CLASSES;
+    const data = await fetchJson(endpoint);
+    const filtered = y ? data.filter(c => (c.courseYear || '') === y) : data;
+
+    renderRows('classesTable', filtered.map(item => `
+      <tr>
+        <td>${item.id || ''}</td>
+        <td>${item.classCode || ''}</td>
+        <td>${item.className || ''}</td>
+        <td>${item.courseYear || ''}</td>
+        <td>${item.majorId || ''}</td>
+        <td>${item.departmentId || ''}</td>
+        <td>${item.advisorId || ''}</td>
+        <td>${item.isActive ? 'Active' : 'Inactive'}</td>
+        <td><button class="btn btn-sm btn-outline-danger" onclick="deleteRecord('${API_CLASSES}','${item.id}',loadClasses)">Delete</button></td>
+      </tr>
+    `), 9);
+  }
+
+  async function addStudentPrompt() {
+    openEntityModal('Add student', [
+      { name: 'studentCode', label: 'Student code', required: true },
+      { name: 'fullName', label: 'Full name', required: true },
+      { name: 'dateOfBirth', label: 'Date of birth', type: 'date' },
+      { name: 'gender', label: 'Gender', value: 'Nam' },
+      { name: 'personalIdentificationNumber', label: 'Personal identification number' },
+      { name: 'dateOfIssue', label: 'Date of issue', type: 'date' },
+      { name: 'cardPlace', label: 'Card place' },
+      { name: 'address', label: 'Permanent address', type: 'textarea', full: true },
+      { name: 'currentAddress', label: 'Current address', type: 'textarea', full: true },
+      { name: 'departmentId', label: 'Department ID (UUID)' },
+      { name: 'majorId', label: 'Major ID (UUID)' },
+      { name: 'programId', label: 'Program ID (UUID)' },
+      { name: 'classId', label: 'Class ID (UUID)' },
+      { name: 'classCode', label: 'Class code' },
+      { name: 'className', label: 'Class name' },
+      { name: 'courseYear', label: 'Course year', value: '2020' },
+      { name: 'advisorId', label: 'Advisor ID (UUID)' },
+      { name: 'admissionYear', label: 'Admission year', type: 'number' },
+      { name: 'statusCode', label: 'Initial status code', value: 'DANG_HOC' },
+      { name: 'statusName', label: 'Initial status name', value: 'Dang hoc' },
+      { name: 'statusStartDate', label: 'Status start date', type: 'date', value: todayIso() },
+      { name: 'statusReason', label: 'Status reason' },
+      { name: 'statusDescription', label: 'Status description', type: 'textarea', full: true },
+      { name: 'isActive', label: 'Active', type: 'checkbox', checked: true }
+    ], async (values) => {
+      let resolvedClassId = asUuid(values.classId);
+
+      if (!resolvedClassId && values.classCode) {
+        const existingClass = await findClassByCode(values.classCode);
+        if (existingClass) {
+          resolvedClassId = existingClass.id;
+        } else {
+          const createdClass = await fetchJson(API_CLASSES, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              classCode: values.classCode,
+              className: values.className || values.classCode,
+              courseYear: values.courseYear,
+              majorId: asUuid(values.majorId),
+              departmentId: asUuid(values.departmentId),
+              advisorId: asUuid(values.advisorId),
+              isActive: values.isActive
+            })
+          });
+          resolvedClassId = createdClass.id;
+        }
+      }
+
+      const createdStudent = await fetchJson(API_STUDENTS, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentCode: values.studentCode,
+          fullName: values.fullName,
+          dateOfBirth: values.dateOfBirth,
+          gender: values.gender,
+          personalIdentificationNumber: values.personalIdentificationNumber,
+          dateOfIssue: values.dateOfIssue,
+          cardPlace: values.cardPlace,
+          address: values.address,
+          currentAddress: values.currentAddress,
+          departmentId: asUuid(values.departmentId),
+          majorId: asUuid(values.majorId),
+          programId: asUuid(values.programId),
+          classId: resolvedClassId,
+          admissionYear: values.admissionYear,
+          isActive: values.isActive
+        })
+      });
+
+      if (values.statusCode || values.statusName || values.statusStartDate) {
+        await fetchJson(API_STATUS, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            studentId: createdStudent.id,
+            statusCode: values.statusCode || 'DANG_HOC',
+            statusName: values.statusName || 'Dang hoc',
+            startDate: values.statusStartDate || todayIso(),
+            reason: values.statusReason,
+            description: values.statusDescription,
+            isActive: values.isActive
+          })
+        });
+      }
+
+      await reloadAll();
+    });
+  }
+
+  async function addStatusPrompt() {
+    openEntityModal('Add student status', [
+      { name: 'studentCode', label: 'Student code', required: true },
+      { name: 'statusCode', label: 'Status code', required: true, value: 'DANG_HOC' },
+      { name: 'statusName', label: 'Status name', required: true, value: 'Dang hoc' },
+      { name: 'startDate', label: 'Start date', type: 'date', value: todayIso() },
+      { name: 'endDate', label: 'End date', type: 'date' },
+      { name: 'reason', label: 'Reason' },
+      { name: 'description', label: 'Description', type: 'textarea', full: true },
+      { name: 'isActive', label: 'Active', type: 'checkbox', checked: true }
+    ], async (values) => {
+      const student = await findStudentByCode(values.studentCode);
+      if (!student) {
+        throw new Error(`Student code not found: ${values.studentCode}`);
+      }
+
+      await fetchJson(API_STATUS, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId: asUuid(student.id),
+          statusCode: values.statusCode,
+          statusName: values.statusName,
+          startDate: values.startDate || todayIso(),
+          endDate: values.endDate,
+          reason: values.reason,
+          description: values.description,
+          isActive: values.isActive
+        })
+      });
+
+      await reloadAll();
+    });
+  }
+
+  async function addClassPrompt() {
+    openEntityModal('Add student class', [
+      { name: 'classCode', label: 'Class code', required: true },
+      { name: 'className', label: 'Class name', required: true },
+      { name: 'courseYear', label: 'Course year', value: '2020' },
+      { name: 'majorId', label: 'Major ID (UUID)' },
+      { name: 'departmentId', label: 'Department ID (UUID)' },
+      { name: 'advisorId', label: 'Advisor ID (UUID)' },
+      { name: 'isActive', label: 'Active', type: 'checkbox', checked: true }
+    ], async (values) => {
+      await fetchJson(API_CLASSES, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          classCode: values.classCode,
+          className: values.className,
+          courseYear: values.courseYear,
+          majorId: asUuid(values.majorId),
+          departmentId: asUuid(values.departmentId),
+          advisorId: asUuid(values.advisorId),
+          isActive: values.isActive
+        })
+      });
+
+      await reloadAll();
+    });
+  }
+
+  async function deleteRecord(api, id, reloadFn) {
+    try {
+      await fetchJson(`${api}/${id}`, { method: 'DELETE' });
+      await reloadFn();
+    } catch (error) {
+      alert(`Delete failed: ${error.message}`);
+    }
+  }
+
+  document.getElementById('entityModalForm').addEventListener('submit', event => {
+    if (modalSubmitHandler) {
+      modalSubmitHandler(event);
+    }
+  });
+
+  reloadAll();
+</script>
+</body>
+</html>
