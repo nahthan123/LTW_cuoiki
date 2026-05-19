@@ -19,10 +19,10 @@ public class StudentStatus {
     @Column(name = "student_id", columnDefinition = "UNIQUEIDENTIFIER", nullable = false)
     private UUID studentId;
 
-    @Column(name = "status_code", length = 50)
+    @Column(name = "status_code", length = 100)
     private String statusCode;
 
-    @Column(name = "status_name", length = 100)
+    @Column(name = "status_name", length = 255)
     private String statusName;
 
     @Column(name = "start_date")
@@ -31,32 +31,20 @@ public class StudentStatus {
     @Column(name = "end_date")
     private LocalDate endDate;
 
-    @Column(name = "description", length = 255)
+    @Column(name = "description", columnDefinition = "NVARCHAR(MAX)")
     private String description;
 
     @Column(name = "reason", length = 255)
     private String reason;
+
+    @Column(name = "is_active")
+    private Boolean isActive;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
-
-    @Column(name = "created_by", columnDefinition = "UNIQUEIDENTIFIER")
-    private UUID createdBy;
-
-    @Column(name = "updated_by", columnDefinition = "UNIQUEIDENTIFIER")
-    private UUID updatedBy;
-
-    @Column(name = "deleted_at")
-    private LocalDateTime deletedAt;
-
-    @Column(name = "deleted_by", columnDefinition = "UNIQUEIDENTIFIER")
-    private UUID deletedBy;
-
-    @Column(name = "is_active")
-    private Boolean isActive;
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -82,25 +70,12 @@ public class StudentStatus {
     public String getReason() { return reason; }
     public void setReason(String reason) { this.reason = reason; }
 
+    public Boolean getIsActive() { return isActive; }
+    public void setIsActive(Boolean isActive) { this.isActive = isActive; }
+
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
-
-    public UUID getCreatedBy() { return createdBy; }
-    public void setCreatedBy(UUID createdBy) { this.createdBy = createdBy; }
-
-    public UUID getUpdatedBy() { return updatedBy; }
-    public void setUpdatedBy(UUID updatedBy) { this.updatedBy = updatedBy; }
-
-    public LocalDateTime getDeletedAt() { return deletedAt; }
-    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
-
-    public UUID getDeletedBy() { return deletedBy; }
-    public void setDeletedBy(UUID deletedBy) { this.deletedBy = deletedBy; }
-
-    public Boolean getIsActive() { return isActive; }
-    public void setIsActive(Boolean isActive) { this.isActive = isActive; }
 }
-

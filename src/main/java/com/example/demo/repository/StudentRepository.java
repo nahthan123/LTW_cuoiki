@@ -1,12 +1,16 @@
 package com.example.demo.repository;
 
+import com.example.demo.model.Student;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import com.example.demo.model.Student;
-
+@Repository
 public interface StudentRepository extends JpaRepository<Student, UUID> {
-    List<Student> findByFullNameContainingIgnoreCase(String fullName);
-    List<Student> findByStudentCodeContainingIgnoreCase(String studentCode);
+    Optional<Student> findByStudentCode(String studentCode);
+    List<Student> findByFullNameContainingIgnoreCase(String keyword);
+    List<Student> findByStudentCodeContainingIgnoreCase(String keyword);
 }

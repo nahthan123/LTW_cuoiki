@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Status</title>
+  <script>
+    (function () {
+      if (new URLSearchParams(window.location.search).get('embed') === '1') {
+        document.documentElement.classList.add('qlsv-embed');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="/adminlte/css/adminlte.min.css" />
+  <link rel="stylesheet" href="/adminlte/css/student-admin.css?v=20260520-3" />
+</head>
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary student-admin-body">
+  <div class="app-wrapper">
+    <nav class="app-header navbar navbar-expand bg-body">
+      <div class="container-fluid">
+        <ul class="navbar-nav">
+          <li class="nav-item"><a class="nav-link" href="#" id="sidebarToggle"><i class="bi bi-list"></i></a></li>
+          <li class="nav-item d-none d-md-block"><a href="/dashboard" class="nav-link">Student Management</a></li>
+        </ul>
+        <ul class="navbar-nav ms-auto"><li class="nav-item"><span class="nav-link text-secondary small">SQL Server 2022</span></li></ul>
+      </div>
+    </nav>
+    <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+      <div class="sidebar-brand">
+        <a href="/dashboard" class="brand-link text-decoration-none">
+          <img src="/adminlte/assets/img/AdminLTELogo.png" alt="AdminLTE Logo" class="brand-image opacity-75 shadow" />
+          <span class="brand-text fw-light">Student Admin</span>
+        </a>
+      </div>
+      <div class="sidebar-wrapper"><nav class="mt-2"><ul class="nav sidebar-menu flex-column" id="sidebarNav" data-lte-toggle="treeview" data-accordion="false"></ul></nav></div>
+    </aside>
+    <main class="app-main">
+      <div class="app-content-header">
+        <div class="container-fluid">
+          <div class="page-heading">
+            <div><h1 id="pageTitle"></h1><p id="pageSubtitle"></p></div>
+            <nav aria-label="breadcrumb"><ol class="breadcrumb float-sm-end"><li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li><li class="breadcrumb-item active" id="breadcrumbCurrent"></li></ol></nav>
+          </div>
+        </div>
+      </div>
+      <div class="app-content">
+        <div class="container-fluid">
+          <div class="card page-card">
+            <div class="card-header">
+              <div class="d-flex flex-wrap justify-content-between gap-3 align-items-start">
+                <div>
+                  <h3 class="card-title">Student Status</h3>
+                  <p class="card-subtitle">Manage status history such as studying, suspended, dropped, and graduated.</p>
+                </div>
+                <div class="toolbar-actions">
+                  <button type="button" class="btn btn-outline-secondary" id="reloadStatusBtn">Reload</button>
+                  <button type="button" class="btn btn-primary" id="addStatusBtn"><i class="bi bi-plus-lg"></i> Add status</button>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="toolbar-grid mb-3">
+                <div class="toolbar-field wide">
+                  <label for="statusSearch">Search</label>
+                  <input id="statusSearch" class="form-control" placeholder="Search by student code, student name, status code, status name" />
+                </div>
+                <div class="toolbar-field narrow">
+                  <label for="statusActive">Status</label>
+                  <select id="statusActive" class="form-select"><option value="all">All</option><option value="1">Active</option><option value="0">Inactive</option></select>
+                </div>
+                <div class="toolbar-field narrow">
+                  <label for="statusStartDate">Start Date</label>
+                  <input id="statusStartDate" type="date" class="form-control" />
+                </div>
+              </div>
+            </div>
+            <div class="table-shell">
+              <div class="loading-overlay" id="pageLoading" hidden><div class="spinner-border text-primary" role="status"></div></div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                  <thead><tr><th>Student</th><th>Status Code</th><th>Status Name</th><th>Start Date</th><th>End Date</th><th>Reason</th><th>Active</th><th>Actions</th></tr></thead>
+                  <tbody id="statusTableBody"></tbody>
+                </table>
+              </div>
+              <div class="table-pagination" id="statusPagination"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <footer class="app-footer"><div class="float-end d-none d-sm-inline">SQL Server 2022</div><strong>Student Management System</strong></footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="/adminlte/js/adminlte.min.js"></script>
+  <script src="/adminlte/js/student-admin.js?v=20260520-2"></script>
+  <script>
+    StudentAdmin.bindShell();
+    const API_STATUS = '/api/student-status';
+    const API_STUDENTS = '/api/students';
+    const asUuid = (value) => (value || '').trim() || null;
+
+    function studentOptions(students = []) {
+      return [{ value: '', label: 'Select a student' }].concat(
+        students.map((item) => ({
+          value: item.id,
+          label: `${item.studentCode || item.id} - ${item.fullName || 'Unknown student'}`
+        }))
+      );
+    }
+
+    function statusFields(item = {}, students = []) {
+      return [
+        { name: 'studentId', label: 'student', type: 'select', value: item.studentId || '', required: true, options: studentOptions(students) },
+        { name: 'statusCode', label: 'status_code', value: item.statusCode || 'DANG_HOC', required: true },
+        { name: 'statusName', label: 'status_name', value: item.statusName || 'Dang hoc', required: true },
+        { name: 'startDate', label: 'start_date', type: 'date', value: StudentAdmin.formatDate(item.startDate) },
+        { name: 'endDate', label: 'end_date', type: 'date', value: StudentAdmin.formatDate(item.endDate) },
+        { name: 'description', label: 'description', type: 'textarea', full: true, value: item.description || '' },
+        { name: 'reason', label: 'reason', value: item.reason || '' },
+        { name: 'isActive', label: 'is_active', type: 'checkbox', value: item.isActive !== false }
+      ];
+    }
+
+    StudentAdmin.initTableModule({
+      chrome: { pageKey: 'student-status', title: 'Student Status', subtitle: 'Dedicated module for historical student status records.', breadcrumb: 'Student Status' },
+      tableBodyId: 'statusTableBody',
+      paginationId: 'statusPagination',
+      reloadButtonId: 'reloadStatusBtn',
+      addButtonId: 'addStatusBtn',
+      pageSize: 10,
+      emptyColspan: 8,
+      filters: [{ id: 'statusSearch', event: 'input' }, { id: 'statusActive', event: 'change' }, { id: 'statusStartDate', event: 'change' }],
+      loadDependencies: async () => {
+        const [students, statuses] = await Promise.all([StudentAdmin.fetchCollection(API_STUDENTS, { page: 0, size: 500 }), StudentAdmin.fetchCollection(API_STATUS, { page: 0, size: 500 })]);
+        return { students, statuses, studentById: new Map(students.map((item) => [item.id, item])) };
+      },
+      loadData: async (deps) => deps.statuses,
+      matches: (item, filters, state) => {
+        const student = state.dependencies.studentById.get(item.studentId);
+        const keyword = (filters.statusSearch || '').trim().toLowerCase();
+        const active = filters.statusActive;
+        const startDate = filters.statusStartDate;
+        const matchesKeyword = !keyword || (item.statusCode || '').toLowerCase().includes(keyword) || (item.statusName || '').toLowerCase().includes(keyword) || (student?.studentCode || '').toLowerCase().includes(keyword) || (student?.fullName || '').toLowerCase().includes(keyword);
+        const matchesActive = active === 'all' || String(item.isActive ? 1 : 0) === active;
+        const matchesDate = !startDate || StudentAdmin.formatDate(item.startDate) === startDate;
+        return matchesKeyword && matchesActive && matchesDate;
+      },
+      renderRow: (item, state) => {
+        const student = state.dependencies.studentById.get(item.studentId);
+        return `<td>${StudentAdmin.escapeHtml(student ? `${student.studentCode || ''} - ${student.fullName || ''}` : item.studentId || '')}</td><td>${StudentAdmin.escapeHtml(item.statusCode || '')}</td><td>${StudentAdmin.escapeHtml(item.statusName || '')}</td><td>${StudentAdmin.formatDate(item.startDate)}</td><td>${StudentAdmin.formatDate(item.endDate)}</td><td>${StudentAdmin.escapeHtml(item.reason || '')}</td><td>${StudentAdmin.boolBadge(item.isActive)}</td>`;
+      },
+      actions: [
+        { key: 'view', icon: 'bi-eye', className: 'btn-outline-secondary', handler: async (item, ctx) => {
+          const student = ctx.dependencies.studentById.get(item.studentId);
+          StudentAdmin.openDetailModal({
+            title: `Status ${item.statusCode || ''}`,
+            subtitle: (student?.fullName) || item.studentId || '',
+            fields: [
+              { label: 'ID', value: item.id },
+              { label: 'student', value: student ? `${student.studentCode || ''} - ${student.fullName || ''}` : item.studentId },
+              { label: 'status_code', value: item.statusCode },
+              { label: 'status_name', value: item.statusName },
+              { label: 'start_date', value: StudentAdmin.formatDate(item.startDate) },
+              { label: 'end_date', value: StudentAdmin.formatDate(item.endDate) },
+              { label: 'reason', value: item.reason },
+              { label: 'description', value: item.description, full: true }
+            ]
+          });
+        } },
+        {
+          key: 'edit', icon: 'bi-pencil-square', className: 'btn-outline-primary', handler: async (item, ctx) => {
+            StudentAdmin.openFormModal({
+              title: `Edit ${item.statusCode || ''}`,
+              subtitle: 'Update status record',
+              fields: statusFields(item, ctx.dependencies.students),
+              onSubmit: async (values) => {
+                await StudentAdmin.apiFetch(`${API_STATUS}/${item.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: asUuid(values.studentId), statusCode: values.statusCode, statusName: values.statusName, startDate: values.startDate, endDate: values.endDate, description: values.description, reason: values.reason, isActive: values.isActive }) });
+                StudentAdmin.showToast('Status updated', `${values.statusCode} saved successfully.`);
+                await ctx.refresh();
+              }
+            });
+          }
+        },
+        {
+          key: 'delete', icon: 'bi-trash', className: 'btn-outline-danger', handler: async (item, ctx) => {
+            if (!StudentAdmin.confirmDelete(`Delete status ${item.statusCode}?`)) return;
+            await StudentAdmin.apiFetch(`${API_STATUS}/${item.id}`, { method: 'DELETE' });
+            StudentAdmin.showToast('Status deleted', `${item.statusCode} has been removed.`);
+            await ctx.refresh();
+          }
+        }
+      ],
+      onAdd: ({ refresh, dependencies }) => StudentAdmin.openFormModal({
+        title: 'Add student status',
+        subtitle: 'Create a new status history row',
+        fields: statusFields({}, dependencies.students),
+        onSubmit: async (values) => {
+          await StudentAdmin.apiFetch(API_STATUS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: asUuid(values.studentId), statusCode: values.statusCode, statusName: values.statusName, startDate: values.startDate, endDate: values.endDate, description: values.description, reason: values.reason, isActive: values.isActive }) });
+          StudentAdmin.showToast('Status created', `${values.statusCode} has been saved.`);
+          await refresh();
+        }
+      })
+    });
+  </script>
+</body>
+</html>

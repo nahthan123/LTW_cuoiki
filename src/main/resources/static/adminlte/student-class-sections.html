@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Class Sections</title>
+  <script>
+    (function () {
+      if (new URLSearchParams(window.location.search).get('embed') === '1') {
+        document.documentElement.classList.add('qlsv-embed');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="/adminlte/css/adminlte.min.css" />
+  <link rel="stylesheet" href="/adminlte/css/student-admin.css?v=20260520-3" />
+</head>
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary student-admin-body">
+  <div class="app-wrapper">
+    <nav class="app-header navbar navbar-expand bg-body">
+      <div class="container-fluid">
+        <ul class="navbar-nav"><li class="nav-item"><a class="nav-link" href="#" id="sidebarToggle"><i class="bi bi-list"></i></a></li><li class="nav-item d-none d-md-block"><a href="/dashboard" class="nav-link">Student Management</a></li></ul>
+        <ul class="navbar-nav ms-auto"><li class="nav-item"><span class="nav-link text-secondary small">SQL Server 2022</span></li></ul>
+      </div>
+    </nav>
+    <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+      <div class="sidebar-brand"><a href="/dashboard" class="brand-link text-decoration-none"><img src="/adminlte/assets/img/AdminLTELogo.png" alt="AdminLTE Logo" class="brand-image opacity-75 shadow" /><span class="brand-text fw-light">Student Admin</span></a></div>
+      <div class="sidebar-wrapper"><nav class="mt-2"><ul class="nav sidebar-menu flex-column" id="sidebarNav" data-lte-toggle="treeview" data-accordion="false"></ul></nav></div>
+    </aside>
+    <main class="app-main">
+      <div class="app-content-header"><div class="container-fluid"><div class="page-heading"><div><h1 id="pageTitle"></h1><p id="pageSubtitle"></p></div><nav aria-label="breadcrumb"><ol class="breadcrumb float-sm-end"><li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li><li class="breadcrumb-item active" id="breadcrumbCurrent"></li></ol></nav></div></div></div>
+      <div class="app-content"><div class="container-fluid">
+        <div class="card page-card">
+          <div class="card-header">
+            <div class="d-flex flex-wrap justify-content-between gap-3 align-items-start">
+              <div><h3 class="card-title">Student Class Sections</h3><p class="card-subtitle">Map students to administrative classes with their participation status.</p></div>
+              <div class="toolbar-actions"><button type="button" class="btn btn-outline-secondary" id="reloadSectionsBtn">Reload</button><button type="button" class="btn btn-primary" id="addSectionBtn"><i class="bi bi-plus-lg"></i> Add mapping</button></div>
+            </div>
+          </div>
+          <div class="card-body"><div class="toolbar-grid mb-3"><div class="toolbar-field wide"><label for="sectionSearch">Search</label><input id="sectionSearch" class="form-control" placeholder="Search by student code/name, class code/name, status" /></div><div class="toolbar-field narrow"><label for="sectionActive">Status</label><select id="sectionActive" class="form-select"><option value="all">All</option><option value="1">Active</option><option value="0">Inactive</option></select></div></div></div>
+          <div class="table-shell">
+            <div class="loading-overlay" id="pageLoading" hidden><div class="spinner-border text-primary" role="status"></div></div>
+            <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Student</th><th>Class</th><th>Status</th><th>Start Date</th><th>End Date</th><th>Active</th><th>Actions</th></tr></thead><tbody id="sectionsTableBody"></tbody></table></div>
+            <div class="table-pagination" id="sectionsPagination"></div>
+          </div>
+        </div>
+      </div></div>
+    </main>
+    <footer class="app-footer"><div class="float-end d-none d-sm-inline">SQL Server 2022</div><strong>Student Management System</strong></footer>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="/adminlte/js/adminlte.min.js"></script>
+  <script src="/adminlte/js/student-admin.js?v=20260520-2"></script>
+  <script>
+    StudentAdmin.bindShell();
+    const API_SECTIONS = '/api/student-class-sections';
+    const API_STUDENTS = '/api/students';
+    const API_CLASSES = '/api/student-classes';
+    const asUuid = (value) => (value || '').trim() || null;
+
+    function studentOptions(students = []) {
+      return [{ value: '', label: 'Select a student' }].concat(
+        students.map((item) => ({
+          value: item.id,
+          label: `${item.studentCode || item.id} - ${item.fullName || 'Unknown student'}`
+        }))
+      );
+    }
+
+    function classOptions(classes = []) {
+      return [{ value: '', label: 'Select a class' }].concat(
+        classes.map((item) => ({
+          value: item.id,
+          label: `${item.classCode || item.code || item.id} - ${item.className || item.name || 'Unknown class'}`
+        }))
+      );
+    }
+
+    function sectionFields(item = {}, students = [], classes = []) {
+      return [
+        { name: 'studentId', label: 'student', type: 'select', value: item.studentId || '', required: true, options: studentOptions(students) },
+        { name: 'studentClassId', label: 'student_class', type: 'select', value: item.studentClassId || '', required: true, options: classOptions(classes) },
+        { name: 'status', label: 'status', type: 'select', value: item.status || 'studying', options: [
+          { value: 'studying', label: 'studying' },
+          { value: 'paused', label: 'paused' },
+          { value: 'completed', label: 'completed' },
+          { value: 'dropped', label: 'dropped' }
+        ] },
+        { name: 'note', label: 'note', type: 'textarea', full: true, value: item.note || '' },
+        { name: 'startDate', label: 'start_date', type: 'datetime-local', value: item.startDate ? String(item.startDate).slice(0, 16) : '' },
+        { name: 'endDate', label: 'end_date', type: 'datetime-local', value: item.endDate ? String(item.endDate).slice(0, 16) : '' },
+        { name: 'isActive', label: 'is_active', type: 'checkbox', value: item.isActive !== false }
+      ];
+    }
+
+    StudentAdmin.initTableModule({
+      chrome: { pageKey: 'student-class-sections', title: 'Student Class Sections', subtitle: 'Dedicated module for student to class membership mappings.', breadcrumb: 'Student Class Sections' },
+      tableBodyId: 'sectionsTableBody',
+      paginationId: 'sectionsPagination',
+      reloadButtonId: 'reloadSectionsBtn',
+      addButtonId: 'addSectionBtn',
+      pageSize: 10,
+      emptyColspan: 7,
+      filters: [{ id: 'sectionSearch', event: 'input' }, { id: 'sectionActive', event: 'change' }],
+      loadDependencies: async () => {
+        const [students, classes, sections] = await Promise.all([StudentAdmin.fetchCollection(API_STUDENTS, { page: 0, size: 500 }), StudentAdmin.fetchCollection(API_CLASSES), StudentAdmin.fetchCollection(API_SECTIONS, { page: 0, size: 500 })]);
+        return { students, classes, sections, studentById: new Map(students.map((item) => [item.id, item])), classById: new Map(classes.map((item) => [item.id, item])) };
+      },
+      loadData: async (deps) => deps.sections,
+      matches: (item, filters, state) => {
+        const student = state.dependencies.studentById.get(item.studentId);
+        const studentClass = state.dependencies.classById.get(item.studentClassId);
+        const keyword = (filters.sectionSearch || '').trim().toLowerCase();
+        const active = filters.sectionActive;
+        const matchesKeyword = !keyword || (student?.studentCode || '').toLowerCase().includes(keyword) || (student?.fullName || '').toLowerCase().includes(keyword) || (studentClass?.classCode || '').toLowerCase().includes(keyword) || (studentClass?.className || '').toLowerCase().includes(keyword) || (item.status || '').toLowerCase().includes(keyword);
+        const matchesActive = active === 'all' || String(item.isActive ? 1 : 0) === active;
+        return matchesKeyword && matchesActive;
+      },
+      renderRow: (item, state) => {
+        const student = state.dependencies.studentById.get(item.studentId);
+        const studentClass = state.dependencies.classById.get(item.studentClassId);
+        return `<td>${StudentAdmin.escapeHtml(student ? `${student.studentCode || ''} - ${student.fullName || ''}` : item.studentId || '')}</td><td>${StudentAdmin.escapeHtml(studentClass ? `${studentClass.classCode || ''} - ${studentClass.className || ''}` : item.studentClassId || '')}</td><td>${StudentAdmin.escapeHtml(item.status || '')}</td><td>${StudentAdmin.formatDateTime(item.startDate)}</td><td>${StudentAdmin.formatDateTime(item.endDate)}</td><td>${StudentAdmin.boolBadge(item.isActive)}</td>`;
+      },
+      actions: [
+        { key: 'view', icon: 'bi-eye', className: 'btn-outline-secondary', handler: async (item, ctx) => {
+          const student = ctx.dependencies.studentById.get(item.studentId);
+          const studentClass = ctx.dependencies.classById.get(item.studentClassId);
+          StudentAdmin.openDetailModal({
+            title: `Section ${item.id || ''}`,
+            subtitle: 'Student to class mapping details',
+            fields: [
+              { label: 'student', value: student ? `${student.studentCode || ''} - ${student.fullName || ''}` : item.studentId },
+              { label: 'student_class', value: studentClass ? `${studentClass.classCode || ''} - ${studentClass.className || ''}` : item.studentClassId },
+              { label: 'status', value: item.status },
+              { label: 'start_date', value: StudentAdmin.formatDateTime(item.startDate) },
+              { label: 'end_date', value: StudentAdmin.formatDateTime(item.endDate) },
+              { label: 'note', value: item.note, full: true }
+            ]
+          });
+        } },
+        {
+          key: 'edit', icon: 'bi-pencil-square', className: 'btn-outline-primary', handler: async (item, ctx) => {
+            StudentAdmin.openFormModal({
+              title: 'Edit student class mapping',
+              subtitle: item.id,
+              fields: sectionFields(item, ctx.dependencies.students, ctx.dependencies.classes),
+              onSubmit: async (values) => {
+                await StudentAdmin.apiFetch(`${API_SECTIONS}/${item.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: asUuid(values.studentId), studentClassId: asUuid(values.studentClassId), status: values.status, note: values.note, startDate: values.startDate, endDate: values.endDate, isActive: values.isActive }) });
+                StudentAdmin.showToast('Mapping updated', 'Student class section saved successfully.');
+                await ctx.refresh();
+              }
+            });
+          }
+        },
+        {
+          key: 'delete', icon: 'bi-trash', className: 'btn-outline-danger', handler: async (item, ctx) => {
+            if (!StudentAdmin.confirmDelete('Delete this student-class mapping?')) return;
+            await StudentAdmin.apiFetch(`${API_SECTIONS}/${item.id}`, { method: 'DELETE' });
+            StudentAdmin.showToast('Mapping deleted', 'Student class section removed.');
+            await ctx.refresh();
+          }
+        }
+      ],
+      onAdd: ({ refresh, dependencies }) => StudentAdmin.openFormModal({
+        title: 'Add student class mapping',
+        subtitle: 'Create a new student to class relation',
+        fields: sectionFields({}, dependencies.students, dependencies.classes),
+        onSubmit: async (values) => {
+          await StudentAdmin.apiFetch(API_SECTIONS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: asUuid(values.studentId), studentClassId: asUuid(values.studentClassId), status: values.status, note: values.note, startDate: values.startDate, endDate: values.endDate, isActive: values.isActive }) });
+          StudentAdmin.showToast('Mapping created', 'Student class section has been saved.');
+          await refresh();
+        }
+      })
+    });
+  </script>
+</body>
+</html>

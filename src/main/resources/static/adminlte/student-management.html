@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -45,6 +45,55 @@
 </head>
 <body>
 <div class="page-wrap">
+  <section class="section-card">
+    <div class="section-head">
+      <div>
+        <h3 class="section-title">students</h3>
+        <p class="section-sub">students</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-outline-secondary" onclick="loadStudents()">Filter</button>
+        <button class="btn btn-primary" onclick="addStudentPrompt()">+ Add student</button>
+      </div>
+    </div>
+    <div class="filter-grid">
+      <div class="filter-box quick">
+        <div class="filter-label">Quick search</div>
+        <input id="studentSearch" class="form-control" placeholder="Search by code, full_name..." />
+      </div>
+      <div class="filter-box status">
+        <div class="filter-label">is_active</div>
+        <select id="studentActive" class="form-select">
+          <option value="all">All</option>
+          <option value="1">1</option>
+          <option value="0">0</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap table-responsive">
+      <table class="table table-bordered table-sm">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>code</th>
+            <th>full_name</th>
+            <th>date_of_birth</th>
+            <th>gender</th>
+            <th>personal_identification_number</th>
+            <th>admission_year</th>
+            <th>student_class_id</th>
+            <th>status</th>
+            <th>is_active</th>
+            <th>created_at</th>
+            <th>updated_at</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="studentsTable"></tbody>
+      </table>
+    </div>
+  </section>
+
   <section class="section-card">
     <div class="section-head">
       <div>
@@ -101,55 +150,6 @@
           </tr>
         </thead>
         <tbody id="advisorClassSectionsTable"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="section-card">
-    <div class="section-head">
-      <div>
-        <h3 class="section-title">students</h3>
-        <p class="section-sub">students</p>
-      </div>
-      <div class="head-actions">
-        <button class="btn btn-outline-secondary" onclick="loadStudents()">Filter</button>
-        <button class="btn btn-primary" onclick="addStudentPrompt()">+ Add student</button>
-      </div>
-    </div>
-    <div class="filter-grid">
-      <div class="filter-box quick">
-        <div class="filter-label">Quick search</div>
-        <input id="studentSearch" class="form-control" placeholder="Search by code, full_name..." />
-      </div>
-      <div class="filter-box status">
-        <div class="filter-label">is_active</div>
-        <select id="studentActive" class="form-select">
-          <option value="all">All</option>
-          <option value="1">1</option>
-          <option value="0">0</option>
-        </select>
-      </div>
-    </div>
-    <div class="table-wrap table-responsive">
-      <table class="table table-bordered table-sm">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>code</th>
-            <th>full_name</th>
-            <th>date_of_birth</th>
-            <th>gender</th>
-            <th>personal_identification_number</th>
-            <th>admission_year</th>
-            <th>student_class_id</th>
-            <th>status</th>
-            <th>is_active</th>
-            <th>created_at</th>
-            <th>updated_at</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="studentsTable"></tbody>
       </table>
     </div>
   </section>

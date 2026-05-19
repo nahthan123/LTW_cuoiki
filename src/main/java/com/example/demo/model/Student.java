@@ -14,8 +14,8 @@ public class Student {
     @GeneratedValue
     @UuidGenerator   // Hibernate 6+
     @Column(columnDefinition = "UNIQUEIDENTIFIER",
-            updatable = false,
-            nullable = false)
+        updatable = false,
+        nullable = false)
     private UUID id;
 
     @Transient

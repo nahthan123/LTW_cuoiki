@@ -2,50 +2,49 @@ package com.example.demo.controller;
 
 import com.example.demo.model.Student;
 import com.example.demo.service.StudentService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import jakarta.validation.Valid;
+import java.net.URI;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/students")
-@CrossOrigin
+@Validated
 public class StudentController {
-
     private final StudentService service;
-
-    public StudentController(StudentService service) {
-        this.service = service;
-    }
+    public StudentController(StudentService service){ this.service = service; }
 
     @GetMapping
-    public List<Student> getAll() {
-        return service.getAll();
-    }
+    public Page<Student> list(Pageable pageable){ return service.findAll(pageable); }
 
     @GetMapping("/{id}")
-    public Student getById(@PathVariable UUID id) {
-        return service.getById(id);
+    public ResponseEntity<Student> get(@PathVariable UUID id){
+        return service.findById(id).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping
-    public Student create(@RequestBody Student student) {
-        return service.create(student);
+    public ResponseEntity<Student> create(@Valid @RequestBody Student s){
+        Student created = service.create(s);
+        return ResponseEntity.created(URI.create("/api/students/" + created.getId())).body(created);
     }
 
     @PutMapping("/{id}")
-    public Student update(@PathVariable UUID id, @RequestBody Student student) {
-        return service.update(id, student);
+    public ResponseEntity<Student> update(@PathVariable UUID id, @Valid @RequestBody Student s){
+        if (!service.findById(id).isPresent()) return ResponseEntity.notFound().build();
+        Student updated = service.update(id, s);
+        return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID id){
         service.delete(id);
-    }
-
-    @GetMapping("/search")
-    public List<Student> search(@RequestParam String keyword) {
-        return service.search(keyword);
+        return ResponseEntity.noContent().build();
     }
 }
+
 

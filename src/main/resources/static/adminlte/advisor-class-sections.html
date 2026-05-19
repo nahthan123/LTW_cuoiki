@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Advisor Class Sections</title>
+  <script>
+    (function () {
+      if (new URLSearchParams(window.location.search).get('embed') === '1') {
+        document.documentElement.classList.add('qlsv-embed');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="/adminlte/css/adminlte.min.css" />
+  <link rel="stylesheet" href="/adminlte/css/student-admin.css?v=20260520-3" />
+</head>
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary student-admin-body">
+  <div class="app-wrapper">
+    <nav class="app-header navbar navbar-expand bg-body">
+      <div class="container-fluid">
+        <ul class="navbar-nav"><li class="nav-item"><a class="nav-link" href="#" id="sidebarToggle"><i class="bi bi-list"></i></a></li><li class="nav-item d-none d-md-block"><a href="/dashboard" class="nav-link">Student Management</a></li></ul>
+        <ul class="navbar-nav ms-auto"><li class="nav-item"><span class="nav-link text-secondary small">SQL Server 2022</span></li></ul>
+      </div>
+    </nav>
+    <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+      <div class="sidebar-brand"><a href="/dashboard" class="brand-link text-decoration-none"><img src="/adminlte/assets/img/AdminLTELogo.png" alt="AdminLTE Logo" class="brand-image opacity-75 shadow" /><span class="brand-text fw-light">Student Admin</span></a></div>
+      <div class="sidebar-wrapper"><nav class="mt-2"><ul class="nav sidebar-menu flex-column" id="sidebarNav" data-lte-toggle="treeview" data-accordion="false"></ul></nav></div>
+    </aside>
+    <main class="app-main">
+      <div class="app-content-header"><div class="container-fluid"><div class="page-heading"><div><h1 id="pageTitle"></h1><p id="pageSubtitle"></p></div><nav aria-label="breadcrumb"><ol class="breadcrumb float-sm-end"><li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li><li class="breadcrumb-item active" id="breadcrumbCurrent"></li></ol></nav></div></div></div>
+      <div class="app-content"><div class="container-fluid">
+        <div class="card page-card">
+          <div class="card-header">
+            <div class="d-flex flex-wrap justify-content-between gap-3 align-items-start">
+              <div><h3 class="card-title">Advisor Class Sections</h3><p class="card-subtitle">Manage lecturer or advisor responsibility for administrative classes.</p></div>
+              <div class="toolbar-actions"><button type="button" class="btn btn-outline-secondary" id="reloadAdvisorBtn">Reload</button><button type="button" class="btn btn-primary" id="addAdvisorBtn"><i class="bi bi-plus-lg"></i> Add advisor mapping</button></div>
+            </div>
+          </div>
+          <div class="card-body"><div class="toolbar-grid mb-3"><div class="toolbar-field wide"><label for="advisorSearch">Search</label><input id="advisorSearch" class="form-control" placeholder="Search by employee ID, class code, class name" /></div><div class="toolbar-field narrow"><label for="advisorActive">Status</label><select id="advisorActive" class="form-select"><option value="all">All</option><option value="1">Active</option><option value="0">Inactive</option></select></div></div></div>
+          <div class="table-shell">
+            <div class="loading-overlay" id="pageLoading" hidden><div class="spinner-border text-primary" role="status"></div></div>
+            <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Employee ID</th><th>Class</th><th>Start Date</th><th>End Date</th><th>Active</th><th>Actions</th></tr></thead><tbody id="advisorTableBody"></tbody></table></div>
+            <div class="table-pagination" id="advisorPagination"></div>
+          </div>
+        </div>
+      </div></div>
+    </main>
+    <footer class="app-footer"><div class="float-end d-none d-sm-inline">SQL Server 2022</div><strong>Student Management System</strong></footer>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="/adminlte/js/adminlte.min.js"></script>
+  <script src="/adminlte/js/student-admin.js?v=20260520-2"></script>
+  <script>
+    StudentAdmin.bindShell();
+    const API_ADVISORS = '/api/advisor-class-sections';
+    const API_CLASSES = '/api/student-classes';
+    const asUuid = (value) => (value || '').trim() || null;
+
+    function advisorFields(item = {}) {
+      return [
+        { name: 'employeeId', label: 'employee_id (UUID)', value: item.employeeId || '', required: true },
+        { name: 'studentClassId', label: 'student_class_id (UUID)', value: item.studentClassId || '', required: true },
+        { name: 'startDate', label: 'start_date', type: 'datetime-local', value: item.startDate ? String(item.startDate).slice(0, 16) : '' },
+        { name: 'endDate', label: 'end_date', type: 'datetime-local', value: item.endDate ? String(item.endDate).slice(0, 16) : '' },
+        { name: 'isActive', label: 'is_active', type: 'checkbox', value: item.isActive !== false }
+      ];
+    }
+
+    StudentAdmin.initTableModule({
+      chrome: { pageKey: 'advisor-class-sections', title: 'Advisor Class Sections', subtitle: 'Dedicated module for advisor or lecturer ownership of student classes.', breadcrumb: 'Advisor Class Sections' },
+      tableBodyId: 'advisorTableBody',
+      paginationId: 'advisorPagination',
+      reloadButtonId: 'reloadAdvisorBtn',
+      addButtonId: 'addAdvisorBtn',
+      pageSize: 10,
+      emptyColspan: 6,
+      filters: [{ id: 'advisorSearch', event: 'input' }, { id: 'advisorActive', event: 'change' }],
+      loadDependencies: async () => {
+        const [advisors, classes] = await Promise.all([StudentAdmin.fetchCollection(API_ADVISORS, { page: 0, size: 500 }), StudentAdmin.fetchCollection(API_CLASSES)]);
+        return { advisors, classes, classById: new Map(classes.map((item) => [item.id, item])) };
+      },
+      loadData: async (deps) => deps.advisors,
+      matches: (item, filters, state) => {
+        const studentClass = state.dependencies.classById.get(item.studentClassId);
+        const keyword = (filters.advisorSearch || '').trim().toLowerCase();
+        const active = filters.advisorActive;
+        const matchesKeyword = !keyword || String(item.employeeId || '').toLowerCase().includes(keyword) || (studentClass?.classCode || '').toLowerCase().includes(keyword) || (studentClass?.className || '').toLowerCase().includes(keyword);
+        const matchesActive = active === 'all' || String(item.isActive ? 1 : 0) === active;
+        return matchesKeyword && matchesActive;
+      },
+      renderRow: (item, state) => {
+        const studentClass = state.dependencies.classById.get(item.studentClassId);
+        return `<td>${StudentAdmin.escapeHtml(item.employeeId || '')}</td><td>${StudentAdmin.escapeHtml(studentClass ? `${studentClass.classCode || ''} - ${studentClass.className || ''}` : item.studentClassId || '')}</td><td>${StudentAdmin.formatDateTime(item.startDate)}</td><td>${StudentAdmin.formatDateTime(item.endDate)}</td><td>${StudentAdmin.boolBadge(item.isActive)}</td>`;
+      },
+      actions: [
+        { key: 'view', icon: 'bi-eye', className: 'btn-outline-secondary', handler: async (item) => StudentAdmin.openDetailModal({ title: 'Advisor mapping', subtitle: item.employeeId || '', fields: [ { label: 'employee_id', value: item.employeeId }, { label: 'student_class_id', value: item.studentClassId }, { label: 'start_date', value: StudentAdmin.formatDateTime(item.startDate) }, { label: 'end_date', value: StudentAdmin.formatDateTime(item.endDate) } ] }) },
+        {
+          key: 'edit', icon: 'bi-pencil-square', className: 'btn-outline-primary', handler: async (item, ctx) => {
+            StudentAdmin.openFormModal({
+              title: 'Edit advisor mapping',
+              subtitle: item.id,
+              fields: advisorFields(item),
+              onSubmit: async (values) => {
+                await StudentAdmin.apiFetch(`${API_ADVISORS}/${item.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ employeeId: asUuid(values.employeeId), studentClassId: asUuid(values.studentClassId), startDate: values.startDate, endDate: values.endDate, isActive: values.isActive }) });
+                StudentAdmin.showToast('Advisor mapping updated', 'Advisor class section saved successfully.');
+                await ctx.refresh();
+              }
+            });
+          }
+        },
+        {
+          key: 'delete', icon: 'bi-trash', className: 'btn-outline-danger', handler: async (item, ctx) => {
+            if (!StudentAdmin.confirmDelete('Delete this advisor mapping?')) return;
+            await StudentAdmin.apiFetch(`${API_ADVISORS}/${item.id}`, { method: 'DELETE' });
+            StudentAdmin.showToast('Advisor mapping deleted', 'Advisor class section removed.');
+            await ctx.refresh();
+          }
+        }
+      ],
+      onAdd: ({ refresh }) => StudentAdmin.openFormModal({
+        title: 'Add advisor mapping',
+        subtitle: 'Create a new advisor to class relation',
+        fields: advisorFields(),
+        onSubmit: async (values) => {
+          await StudentAdmin.apiFetch(API_ADVISORS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ employeeId: asUuid(values.employeeId), studentClassId: asUuid(values.studentClassId), startDate: values.startDate, endDate: values.endDate, isActive: values.isActive }) });
+          StudentAdmin.showToast('Advisor mapping created', 'Advisor class section has been saved.');
+          await refresh();
+        }
+      })
+    });
+  </script>
+</body>
+</html>

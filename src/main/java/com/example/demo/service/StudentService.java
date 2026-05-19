@@ -6,7 +6,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class StudentService {
@@ -18,6 +21,14 @@ public class StudentService {
 
     public List<Student> getAll() {
         return repo.findAll();
+    }
+
+    public Page<Student> findAll(Pageable pageable) {
+        return repo.findAll(pageable);
+    }
+
+    public Optional<Student> findById(UUID id) {
+        return repo.findById(id);
     }
 
     public Student getById(UUID id) {
